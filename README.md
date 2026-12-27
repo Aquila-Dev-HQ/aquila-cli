@@ -224,8 +224,8 @@ port. Find the site's process (on Linux, `ss -ltnp` shows which one holds the po
 When the site ends by itself or does not start, `aquila run` exits with the site's exit code (which may also be 1 or 2),
 and the reason is in the lines above.
 
-**"Maven could not get the Aquila packages."** `aquila run` ends with this line when Maven looked for a package of
-Aquila and did not get it:
+**"Maven could not get the Aquila packages."** `aquila run` usually ends with this line when Maven looked for a package
+of Aquila and did not get it:
 
 ```
 Maven could not get the Aquila packages. Check the network and the Aquila versions in pom.xml, then try: ./mvnw -U compile
