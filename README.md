@@ -12,63 +12,96 @@ The other repositories:
 
 Licence: Apache License 2.0 (see [`LICENSE`](LICENSE)).
 
+## Install it
+
+```
+curl -fsSL https://github.com/Aquila-Dev-HQ/aquila-cli/releases/latest/download/install.sh | sh
+```
+
+Then create a site and run it:
+
 ```
 aquila new my-site
 cd my-site
 aquila run
 ```
 
-**Aquila is not published yet.** There is no release to download and its packages are not on Maven Central, so for now
-you build it all from source, as described below.
+The site is at `http://localhost:8080/` and its admin at `http://localhost:8080/cms/admin/`. The first run takes a few
+minutes, because it downloads Maven (the build tool) and the libraries of the site.
 
-## What you need
+### What you need
 
-To use the tool and the sites it creates:
-
+- **Linux.** Version 0.1.0 is tested there. See [Systems](#systems) for macOS and Windows.
 - **A JDK, version 25 or newer.** Set `JAVA_HOME` to it, or have its `java` on your `PATH`; `JAVA_HOME` wins.
-- **The network** the first time a site is built: the site's Maven Wrapper downloads Maven, and Maven downloads the
-  libraries. Building Aquila from source downloads too: Maven's plugins and libraries, and Node for the admin.
+- **For the install script:** `curl` or `wget`, `sha256sum` or `shasum`, and `unzip`. Without `unzip` it uses the `jar`
+  program of the JDK.
+- **The network**, to install the tool and the first time a site is built. The packages a new site needs, Aquila's own
+  among them, come from [Maven Central](https://central.sonatype.com/namespace/dev.aquila-cms), the public store of Java
+  libraries. Maven keeps them in `~/.m2`, so later builds do not download them again.
 
-To build Aquila from source, also:
+You need not install Maven or Node.
 
-- **Maven** (Java's usual build tool; the command is `mvn`). Version 3.10 is the one in use here.
-- A Unix shell with `bash` and `unzip`, for `install-local.sh`.
+### What the install script does
 
-Node is not needed: where a build wants it, it downloads its own.
+It looks for Java 25, downloads the latest release from GitHub and compares it with its checksum. If something is wrong,
+it says so and installs nothing. Otherwise:
 
-## Build it from source
+- the tool goes into the folder `~/.aquila/cli`;
+- the link `~/.local/bin/aquila` is made, which points to it. If something else has that name already, the script leaves
+  it alone and tells you how to start the tool without the link.
 
-You need the folders of three repositories side by side:
+If `~/.local/bin` is not on your `PATH`, the script prints the line to add to your shell's profile. It does not change
+the profile itself. It needs no administrator rights: do not run it as root.
 
-```
-some-folder/
-  aquila-cms/     the platform
-  aquila-page/    the pages module
-  aquila-cli/     this tool
-```
+**To upgrade**, run the same command again.
 
-Build them in this order, each from its own root folder:
+These environment variables change what it does:
 
-```
-cd aquila-cms  && mvn -q clean install
-cd ../aquila-page && mvn -q clean install
-cd ../aquila-cli  && mvn -q clean install
-```
+| Variable | Meaning | Default |
+|---|---|---|
+| `AQUILA_VERSION` | The version to install, such as `0.1.0` | the latest |
+| `AQUILA_HOME` | The folder of the tool, as a full path. It must be new, empty, or hold the tool already | `~/.aquila/cli` |
+| `AQUILA_BIN` | The folder of the link, as a full path | `~/.local/bin` |
 
-`mvn install` puts the built packages into your local Maven repository (`~/.m2`), which is where the sites you create
-find Aquila. So after a change to the platform or the pages module, build it again. `./build-with-platform.sh`, run
-in this folder, does the three builds in one go. If the other two folders are elsewhere, set `AQUILA_CMS_DIR` and
-`AQUILA_PAGE_DIR` to them.
-
-Then install the command:
+Put them before `sh`, not before `curl`:
 
 ```
-./install-local.sh
+curl -fsSL https://github.com/Aquila-Dev-HQ/aquila-cli/releases/latest/download/install.sh | AQUILA_VERSION=0.1.0 sh
 ```
 
-It builds the tool (without running the tests), unpacks it into `~/.aquila/cli` and makes the link
-`~/.local/bin/aquila`. If `~/.local/bin` is not on your `PATH`, the script says so: add it, or open a new login shell.
-Run the script again after a change to the tool.
+If you chose other folders, give them again when you upgrade.
+
+### Check it yourself
+
+To read the script before it runs, download it first:
+
+```
+curl -fsSLO https://github.com/Aquila-Dev-HQ/aquila-cli/releases/latest/download/install.sh
+less install.sh
+sh install.sh
+```
+
+Or do without the script. Download the tool and its checksum, and compare them:
+
+```
+curl -fsSLO https://github.com/Aquila-Dev-HQ/aquila-cli/releases/latest/download/aquila-cli.zip
+curl -fsSLO https://github.com/Aquila-Dev-HQ/aquila-cli/releases/latest/download/aquila-cli.zip.sha256
+sha256sum -c aquila-cli.zip.sha256
+```
+
+The last command must print `aquila-cli.zip: OK`. (Without `sha256sum`, use `shasum -a 256 -c aquila-cli.zip.sha256`.)
+This shows that the download is whole. It does not show who made it, because both files come from the same place. Unpack
+the zip into a folder of its own and start the `aquila` in it.
+
+### Remove it
+
+```
+rm ~/.local/bin/aquila
+rm -r ~/.aquila/cli
+```
+
+Use your own folders if you set `AQUILA_HOME` or `AQUILA_BIN`. The sites you created stay, and they work without the
+tool.
 
 ## The commands
 
@@ -118,7 +151,7 @@ It creates the folder `<name>` in the current folder and asks for the admin's pa
 $ aquila new my-site
 Password for the admin (at least 8 characters):
 The same again:
-Created my-site (Aquila CMS 0.1.0-SNAPSHOT)
+Created my-site (Aquila CMS 0.1.0)
 
   cd my-site
   aquila run
@@ -189,9 +222,25 @@ port. Find the site's process (on Linux, `ss -ltnp` shows which one holds the po
 | 2 | A mistake in what you typed or where you typed it; the message says which |
 
 When the site ends by itself or does not start, `aquila run` exits with the site's exit code (which may also be 1 or 2),
-and the reason is in the lines above. If Maven could not find the Aquila packages, it adds
-`Aquila is not published yet: build it from source first (see the aquila-cli README).`: that is
-[the build above](#build-it-from-source).
+and the reason is in the lines above.
+
+**"Maven could not get the Aquila packages."** `aquila run` ends with this line when Maven looked for a package of
+Aquila and did not get it:
+
+```
+Maven could not get the Aquila packages. Check the network and the Aquila versions in pom.xml, then try: ./mvnw -U compile
+```
+
+Check these:
+
+1. **The network.** Can this machine open `https://repo.maven.apache.org/maven2/`? If you reach the internet through a
+   proxy, or your company has a package server of its own, Maven has to be told so in `~/.m2/settings.xml`.
+2. **The versions** in the site's `pom.xml`: the one in `<parent>`, `aquila.version`, and those of the modules, such as
+   `aquila-page.version`. Each must be a version that
+   [Maven Central has](https://central.sonatype.com/namespace/dev.aquila-cms).
+
+Then run `./mvnw -U compile` in the site's folder. When Maven has not found a package, it remembers that for a day and
+does not look again; `-U` makes it look. When that works, `aquila run` does too.
 
 ## What a new site contains
 
@@ -224,30 +273,78 @@ my-site/
 The tool's jar contains picocli, spring-security-crypto, commons-logging and SnakeYAML, all under the Apache License
 2.0. The `mvnw` and `mvnw.cmd` of a generated site are the scripts of the Apache Maven Wrapper, under the same licence.
 
-## Windows and macOS
+## Systems
 
-The tool has only been run on Linux. The launcher for Windows (`aquila.bat`), the Windows Maven Wrapper (`mvnw.cmd`)
-and the Windows part of `aquila run` are written but have never been tried, and nothing has been tried on macOS.
-`install-local.sh` is a shell script, with no Windows version.
+| System | Version 0.1.0 |
+|---|---|
+| Linux | Supported. All tests run there, and so do `install.sh`, `aquila new` and `aquila run` |
+| Windows with WSL | Counts as Linux: install and use the tool inside WSL |
+| macOS | Not tried as a whole. The unit tests pass, but nobody has run `install.sh`, `aquila new` or `aquila run` there |
+| Windows | Not supported. Ten of the unit tests fail and there is no install script |
+
+The zip has a launcher for Windows (`aquila.bat`), and a new site has the Windows script of the Maven Wrapper
+(`mvnw.cmd`). Neither has been tried.
 
 ## Working on the tool
 
-Run these in this folder:
+This section is for people who change the tool itself. To use it, [install it](#install-it).
+
+You need a JDK 25 or newer, and Maven (the command is `mvn`; version 3.10 is the one in use here). Run these in this
+folder:
 
 ```
 mvn -q clean test       # the unit tests (*Test), a few seconds
-mvn -q clean install    # those, then the slow tests (*IT), and installs the jar
+mvn -q clean verify     # those, then the slow tests (*IT)
 ```
 
-The `*IT` tests create real sites, build them and start them, so they need the platform and the pages module in `~/.m2`
-(see [above](#build-it-from-source)), and the network on a machine that has not built a site before. A whole
-`mvn clean install` takes about two minutes once everything is downloaded. The tests start sites on a free port; to
-choose it, add `-Daquila.test.port=8082`.
+The `*IT` tests create real sites, build them and start them. Maven downloads the Aquila packages for them from Maven
+Central, so you need the network but not the source of the platform. The whole takes a few minutes, and longer the first
+time. The tests start sites on a free port; to choose it, add `-Daquila.test.port=8082`.
+
+To use your own build as the `aquila` command:
+
+```
+./install-local.sh
+```
+
+It needs `bash` and `unzip`. It builds the tool without running the tests, unpacks it into `~/.aquila/cli` and makes the
+link `~/.local/bin/aquila`. These are the folders of `install.sh`, so it replaces an installed release. Run it again
+after a change. To go back to the release, run the [install command](#install-it).
+
+### Against an unreleased platform or pages module
+
+`src/main/resources/catalogue.properties` names the versions of Aquila and its modules that new sites get. While they
+are released versions, you need nothing more. To try a version that is not on Maven Central, you have to build it
+yourself. Have the three repositories side by side:
+
+```
+some-folder/
+  aquila-cms/     the platform
+  aquila-page/    the pages module
+  aquila-cli/     this tool
+```
+
+1. Put the versions in the `pom.xml` of `aquila-cms` and `aquila-page` into `catalogue.properties`. `CatalogueTest` and
+   `NewCommandTest` name the versions too, so change them there as well.
+2. Build the three in this order, each from its own folder:
+
+   ```
+   cd aquila-cms     && mvn -q clean install
+   cd ../aquila-page && mvn -q clean install
+   cd ../aquila-cli  && mvn -q clean install
+   ```
+
+   `mvn install` puts the built packages into `~/.m2`, where the sites find them. These builds also download Node, for
+   the admin. `./build-with-platform.sh`, run in this folder, does the three in one go. If the other two folders are
+   elsewhere, set `AQUILA_CMS_DIR` and `AQUILA_PAGE_DIR` to them.
+3. Run `./install-local.sh`.
+
+After a change to the platform or the pages module, build it again. For one site on another version of the platform,
+`aquila new --aquila-version=<version>` is enough: it leaves the catalogue and the versions of the modules alone.
 
 ## Not here yet
 
-- A release, and the packages on Maven Central. The install script `install.sh` is in this repository, but it works only
-  once the first release exists.
+- Support for Windows, and a trial on macOS (see [Systems](#systems)).
 - Commands that write code (such as a new content type), and one that adds a module to a site that already exists (the
   site's `README.md` says how to do that by hand).
 - A single Aquila version that picks matching versions of every module.

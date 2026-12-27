@@ -128,8 +128,8 @@ class RunCommandIT {
     }
 
     @Test
-    void aMissingPackageGetsTheBuildFromSourceLine() throws Exception {
-        Path site = newSite("unpublished", "--aquila-version", "0.0.0-none");
+    void aMissingPackageGetsAdvice() throws Exception {
+        Path site = newSite("missing", "--aquila-version", "0.0.0-none");
         // Maven notes there that it did not find the version, and words its error differently the next time.
         forgetTheMissingVersion();
         try {
@@ -137,7 +137,8 @@ class RunCommandIT {
 
             assertThat(failed.exitCode()).as(failed.output()).isNotZero();
             assertThat(failed.output()).contains("Non-resolvable parent POM");
-            assertThat(failed.output().lines().toList().getLast()).contains("build it from source first");
+            assertThat(failed.output().lines().toList().getLast()).isEqualTo("Maven could not get the Aquila "
+                    + "packages. Check the network and the Aquila versions in pom.xml, then try: ./mvnw -U compile");
         } finally {
             forgetTheMissingVersion();
         }
@@ -166,7 +167,8 @@ class RunCommandIT {
         Finished failed = Finished.run(site, 5, Finished.jarCommand("run", "--port", "" + port));
 
         assertThat(failed.exitCode()).as(failed.output()).isNotZero();
-        assertThat(failed.output()).contains("V1__broken.sql").doesNotContain("is running", "build it from source");
+        assertThat(failed.output()).contains("V1__broken.sql")
+                .doesNotContain("is running", "could not get the Aquila packages");
         assertThat(failed.output().lines().toList().getLast()).startsWith("broken did not start.");
         assertThat(Ports.isFree(port)).isTrue();
     }

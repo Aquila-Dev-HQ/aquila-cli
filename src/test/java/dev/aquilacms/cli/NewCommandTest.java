@@ -47,7 +47,7 @@ class NewCommandTest {
         assertThat(run("new", "my-site", "--password", PASSWORD)).isZero();
 
         assertThat(out.toString().replace("\r\n", "\n")).isEqualTo("""
-                Created my-site (Aquila CMS 0.1.0-SNAPSHOT)
+                Created my-site (Aquila CMS 0.1.0)
 
                   cd my-site
                   aquila run

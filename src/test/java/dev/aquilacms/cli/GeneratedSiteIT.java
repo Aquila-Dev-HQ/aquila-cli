@@ -21,7 +21,7 @@ import org.yaml.snakeyaml.Yaml;
 
 /**
  * What {@code aquila new} writes is a site: it builds, starts and lets its creator in. Slow, because it really does
- * that. The sites are built against the Aquila packages in {@code ~/.m2}.
+ * that. Maven takes the Aquila packages from {@code ~/.m2}, or from Maven Central if they are not there yet.
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class GeneratedSiteIT {

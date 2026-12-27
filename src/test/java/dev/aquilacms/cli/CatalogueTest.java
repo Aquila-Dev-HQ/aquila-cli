@@ -13,13 +13,13 @@ class CatalogueTest {
 
     @Test
     void itSaysWhichAquilaVersionSitesAreBuiltOn() {
-        assertThat(catalogue.aquilaVersion()).isEqualTo("0.1.0-SNAPSHOT");
+        assertThat(catalogue.aquilaVersion()).isEqualTo("0.1.0");
     }
 
     @Test
     void itKnowsThePagesModule() {
         assertThat(catalogue.module("page")).contains(new Catalogue.Module(
-                "page", "dev.aquila-cms", "aquila-page", "0.1.0-SNAPSHOT", "aquila-page.version"));
+                "page", "dev.aquila-cms", "aquila-page", "0.1.0", "aquila-page.version"));
     }
 
     @Test

@@ -164,7 +164,9 @@ class RunCommand implements Callable<Integer> {
         if (answered) {
             err.println(name + " stopped by itself. The reason is in the lines above.");
         } else if (Sites.aquilaIsMissing(site, localRepository)) {
-            err.println("Aquila is not published yet: build it from source first (see the aquila-cli README).");
+            // -U: Maven remembers for a day that it did not find a package, and does not look again without it.
+            err.println("Maven could not get the Aquila packages. Check the network and the Aquila versions in "
+                    + "pom.xml, then try: ./mvnw -U compile");
         } else {
             err.println(name + " did not start. The reason is in the lines above.");
         }
