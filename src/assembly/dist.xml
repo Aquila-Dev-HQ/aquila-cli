@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The release zip: the two launchers, the jar and the licence, side by side. -->
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.2.0 https://maven.apache.org/xsd/assembly-2.2.0.xsd">
+  <id>dist</id>
+  <formats>
+    <format>zip</format>
+  </formats>
+  <includeBaseDirectory>false</includeBaseDirectory>
+  <files>
+    <file>
+      <source>src/main/dist/aquila</source>
+      <fileMode>0755</fileMode>
+      <lineEnding>unix</lineEnding>
+    </file>
+    <file>
+      <source>src/main/dist/aquila.bat</source>
+      <lineEnding>windows</lineEnding>
+    </file>
+    <file>
+      <source>${project.build.directory}/aquila-cli.jar</source>
+    </file>
+    <file>
+      <source>LICENSE</source>
+    </file>
+  </files>
+</assembly>

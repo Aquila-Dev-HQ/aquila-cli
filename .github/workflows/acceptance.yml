@@ -1,0 +1,125 @@
+name: Acceptance
+
+# Does what a new user does, on a machine that never had Aquila on it: installs the released tool, creates a site,
+# runs it and logs in. Everything comes from the public release and from Maven Central, never from the source.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version that was just released, such as 0.1.0
+        type: string
+        required: true
+
+# It needs nothing from the repository.
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  accept:
+    name: Install, create, run, log in
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PORT: '8080'
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Start with an empty Maven repository
+        run: rm -rf ~/.m2/repository
+
+      - name: Install the tool
+        run: |
+          curl -fsSL https://github.com/Aquila-Dev-HQ/aquila-cli/releases/latest/download/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # The mask makes GitHub write *** wherever the password would stand in the log.
+      - name: Make a password for the site's admin
+        run: |
+          password=$(openssl rand -hex 16)
+          echo "::add-mask::$password"
+          echo "ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Check that this is the new release
+        env:
+          EXPECTED: ${{ inputs.version }}
+        run: |
+          installed=$(aquila --version)
+          echo "$installed"
+          if [[ "$installed" != "aquila ${EXPECTED#v} "* ]]; then
+            echo "This is not the version $EXPECTED." >&2
+            exit 1
+          fi
+
+      - name: Create a site
+        working-directory: ${{ runner.temp }}
+        run: |
+          aquila new shop --password="$ADMIN_PASSWORD"
+
+      # One step, because only the shell that started the site can wait for it to end.
+      - name: Run the site, log in and stop it
+        working-directory: ${{ runner.temp }}/shop
+        run: |
+          site=http://localhost:$PORT
+          log=$RUNNER_TEMP/site.log
+          cookies=$RUNNER_TEMP/cookies.txt
+
+          aquila run --port "$PORT" > "$log" 2>&1 &
+          tool=$!
+
+          fail() {
+            echo "$1" >&2
+            echo "The last lines of the site's output:" >&2
+            tail -n 100 "$log" >&2
+            kill "$tool" 2>/dev/null || true
+            exit 1
+          }
+          # expect <status> <what> <curl arguments>
+          expect() {
+            local wanted=$1 what=$2 status
+            shift 2
+            status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$@") || true
+            [ "$status" = "$wanted" ] || fail "$what: the answer was $status, not $wanted"
+            echo "ok: $what"
+          }
+
+          # The first start downloads Maven and all libraries.
+          for second in $(seq 900); do
+            if curl -s -o /dev/null --max-time 5 "$site/"; then break; fi
+            kill -0 "$tool" 2>/dev/null || fail "The site ended before it answered."
+            sleep 1
+          done
+
+          expect 200 "the start page" "$site/"
+          expect 401 "the admin's data without a login" "$site/cms/api/admin/types"
+
+          # The admin's login screen does the same: it gets a token in a cookie and sends it back with the password.
+          expect 200 "the admin's settings" -c "$cookies" "$site/cms/api/admin/config"
+          token=$(awk '$6 == "CMS-XSRF-TOKEN" { print $7 }' "$cookies")
+          [ -n "$token" ] || fail "The site sent no CMS-XSRF-TOKEN cookie."
+          # The password goes to curl through a pipe, so that it is not in curl's command line.
+          printf '{"username":"admin","password":"%s"}' "$ADMIN_PASSWORD" |
+            expect 200 "the login" -b "$cookies" -c "$cookies" -H 'Content-Type: application/json' \
+              -H "X-CMS-XSRF-TOKEN: $token" --data @- "$site/cms/api/admin/login"
+          expect 200 "the admin's data after the login" -b "$cookies" "$site/cms/api/admin/types"
+
+          kill "$tool"
+          for second in $(seq 60); do
+            kill -0 "$tool" 2>/dev/null || break
+            sleep 1
+          done
+          if kill -0 "$tool" 2>/dev/null; then
+            kill -9 "$tool"
+            fail "The site did not stop within a minute."
+          fi
+          code=0
+          wait "$tool" || code=$?
+          [ "$code" = 0 ] || fail "The tool ended with exit code $code."
+          if curl -s -o /dev/null --max-time 5 "$site/"; then fail "The tool ended, but the site still answers."; fi
+          echo "ok: the site stopped"

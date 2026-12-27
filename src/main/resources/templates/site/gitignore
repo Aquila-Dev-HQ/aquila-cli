@@ -1,0 +1,11 @@
+# What the build makes.
+target/
+# The database and the uploaded files.
+data/
+# Editors.
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!-- The parent sets the Java version and the version of Spring Boot, which in turn sets the versions of the libraries
+       below that have none. The empty relativePath tells Maven not to look for the parent in the folder above. -->
+  <parent>
+    <groupId>dev.aquila-cms</groupId>
+    <artifactId>aquila-cms-parent</artifactId>
+    <version>{{aquilaVersion}}</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>{{package}}</groupId>
+  <artifactId>{{name}}</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>jar</packaging>
+  <name>{{displayName}}</name>
+
+  <properties>
+    <!-- To move to another version of Aquila, change it here and in the parent above: Maven allows no property there. -->
+    <aquila.version>{{aquilaVersion}}</aquila.version>{{moduleProperties}}
+  </properties>
+
+  <dependencies>
+    <!-- The CMS: the admin, the content API and the media library, all under /cms. -->
+    <dependency>
+      <groupId>dev.aquila-cms</groupId>
+      <artifactId>aquila-cms</artifactId>
+      <version>${aquila.version}</version>
+    </dependency>{{moduleDependencies}}
+
+    <!-- A Spring Boot "starter" is a set of libraries that belong together. Having one here also switches on Spring
+         Boot's default setup for it. This one is the web server and Spring MVC, which calls your controllers. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc</artifactId>
+    </dependency>
+    <!-- The database through JPA (Hibernate): classes marked @Entity are stored as rows of a table. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-jpa</artifactId>
+    </dependency>
+    <!-- Logins and access rules. The CMS protects /cms with it; the rest of the site is open until you add rules. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security</artifactId>
+    </dependency>
+    <!-- Flyway runs the SQL files in src/main/resources/db/migration when the site starts, each of them once. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-flyway</artifactId>
+    </dependency>
+    <!-- H2, a database that runs inside the site and keeps its data in a file. "runtime": your code does not call it
+         directly, it is only needed when the site runs. -->
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+
+    <!-- For the tests only: JUnit, AssertJ and Spring's own test support, then the support for testing controllers. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Gives Maven the command spring-boot:run, which starts the site. Its "repackage" step puts all the libraries
+           into the jar that "package" makes, so that the site runs with java -jar and nothing else. -->
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <version>${spring-boot.version}</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>repackage</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

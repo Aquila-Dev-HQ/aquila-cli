@@ -1,0 +1,156 @@
+name: Release
+
+# A tag such as v0.1.0 builds that version of the tool, tests it and makes a release of it on GitHub, with the
+# files that install.sh downloads.
+#
+# Started by hand, it is a rehearsal: it builds and tests the same files, lists them and releases nothing.
+# A real release started by hand needs both: dry_run switched off, and a tag chosen as the thing to run on.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Rehearse only, without uploading or releasing anything
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Never two runs for the same tag or branch at once, and never stop one half way.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REHEARSAL: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run != false }}
+
+defaults:
+  run:
+    shell: bash
+
+# Two jobs, because a build runs code from many authors. The first job builds and may only read. The second may write to
+# this repository, which making a release needs, and runs only the scripts in .github/scripts.
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: aquila-cli
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: aquila-cli
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag, its branch and the version
+        run: .github/scripts/check-release-ref.sh
+
+      # Before a release the catalogue may name -SNAPSHOT versions, which exist only where they are built. In a real
+      # release the tests take the packages from Maven Central, as the tool's users will, and so fail if the versions in
+      # the catalogue are not published there yet.
+      - name: Check out the platform
+        if: env.REHEARSAL == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Aquila-Dev-HQ/aquila-cms
+          ref: main
+          path: aquila-cms
+          # The secret exists only while the repositories are private. Without it, this is the workflow's own token.
+          token: ${{ secrets.STAGING_READ_TOKEN || github.token }}
+          persist-credentials: false
+
+      - name: Check out the pages module
+        if: env.REHEARSAL == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Aquila-Dev-HQ/aquila-page
+          ref: main
+          path: aquila-page
+          token: ${{ secrets.STAGING_READ_TOKEN || github.token }}
+          persist-credentials: false
+
+      # No cache: what is released is built from fresh downloads.
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install the platform
+        if: env.REHEARSAL == 'true'
+        working-directory: aquila-cms
+        run: mvn -B -DskipTests -DskipITs install
+
+      - name: Install the pages module
+        if: env.REHEARSAL == 'true'
+        working-directory: aquila-page
+        run: mvn -B -DskipTests -DskipITs install
+
+      - name: Build and test
+        run: mvn -B clean verify
+
+      - name: Collect the files of the release
+        run: .github/scripts/release-files.sh collect "$RUNNER_TEMP/release-files"
+
+      - name: Hand them to the next job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release-files
+          if-no-files-found: error
+          retention-days: 5
+
+  release:
+    name: Release on GitHub
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag, its branch and the version
+        run: .github/scripts/check-release-ref.sh
+
+      - name: Take the files that were built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release-files
+
+      - name: Check and list the files
+        run: |
+          list=$(.github/scripts/release-files.sh check "$RUNNER_TEMP/release-files")
+          echo "$list"
+          {
+            echo "## The files of $GITHUB_REF_NAME, built from commit $GITHUB_SHA"
+            echo
+            echo "$list"
+            echo
+            if [ "$REHEARSAL" = true ]; then echo "This was a rehearsal: nothing was released."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create the release
+        if: github.ref_type == 'tag' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "No release: there is one for $GITHUB_REF_NAME already. A new release needs a new version." >&2
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "aquila ${GITHUB_REF_NAME#v}" \
+            --notes "Install or upgrade with install.sh; the README says how." "$RUNNER_TEMP"/release-files/*

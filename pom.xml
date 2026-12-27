@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!-- No parent: the tool is a plain Java program. It does not run on Aquila or Spring, it only writes sites that do.
+       So every plugin and library version is pinned here: this file is the list. -->
+  <groupId>dev.aquila-cms</groupId>
+  <artifactId>aquila-cli</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>jar</packaging>
+  <name>Aquila command-line tool</name>
+
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <maven.compiler.parameters>true</maven.compiler.parameters>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+    <!-- Commands, options and help: picocli builds the command line from annotated classes and fields. -->
+    <picocli.version>4.7.7</picocli.version>
+    <!-- Makes the hash of the admin's password, with the class the CMS checks it with. -->
+    <spring-security.version>7.2.0</spring-security.version>
+    <commons-logging.version>1.4.0</commons-logging.version>
+    <junit.version>6.1.3</junit.version>
+    <assertj.version>3.27.7</assertj.version>
+    <!-- Reads the port from a site's application.yml, with the library Spring Boot reads that file with. -->
+    <snakeyaml.version>2.7</snakeyaml.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>info.picocli</groupId>
+      <artifactId>picocli</artifactId>
+      <version>${picocli.version}</version>
+    </dependency>
+    <!-- Only the password hashing of Spring Security, a small library of its own: no Spring comes with it. -->
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-crypto</artifactId>
+      <version>${spring-security.version}</version>
+    </dependency>
+    <!-- It cannot start without this logging library, but does not ask Maven for it: Spring programs always have it. -->
+    <dependency>
+      <groupId>commons-logging</groupId>
+      <artifactId>commons-logging</artifactId>
+      <version>${commons-logging.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.yaml</groupId>
+      <artifactId>snakeyaml</artifactId>
+      <version>${snakeyaml.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>${assertj.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- The jar is target/aquila-cli.jar, with no version in its name, because the launchers look for that name. -->
+    <finalName>aquila-cli</finalName>
+
+    <!-- Two resource folders. "Filtering" means Maven replaces ${...} in a file while copying it, so it is switched on
+         only for src/main/filtered: the site templates in src/main/resources have ${...} of their own, which must
+         reach the new site untouched. -->
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>src/main/filtered</directory>
+        <filtering>true</filtering>
+      </resource>
+    </resources>
+
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-clean-plugin</artifactId>
+        <version>3.5.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.5.0</version>
+      </plugin>
+
+      <!-- Two compile passes (Maven calls each an "execution"). Launcher.java is compiled for Java 8 so that an old
+           Java can still load it and say what is wrong; compiled for 25 like the rest, an old Java would only print an
+           UnsupportedClassVersionError with a stack trace. The first pass does Launcher alone, the second the rest. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.16.0</version>
+        <executions>
+          <execution>
+            <id>default-compile</id>
+            <configuration>
+              <release>8</release>
+              <includes>
+                <include>dev/aquilacms/cli/Launcher.java</include>
+              </includes>
+              <!-- javac warns that release 8 is old; here that is the point. -->
+              <compilerArgs>
+                <arg>-Xlint:-options</arg>
+              </compilerArgs>
+            </configuration>
+          </execution>
+          <execution>
+            <id>compile-tool</id>
+            <phase>compile</phase>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+            <configuration>
+              <excludes>
+                <exclude>dev/aquilacms/cli/Launcher.java</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Surefire runs the *Test classes (before packaging); Failsafe runs the *IT classes (after it, so they can use
+           the finished jar). So the class name says whether a test is a unit test or an integration test. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.6.1</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.6.1</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.5.1</version>
+      </plugin>
+
+      <!-- Shade copies the libraries' classes into our jar, so "java -jar aquila-cli.jar" needs nothing else.
+           Main-Class in the manifest says which class that command starts. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.2</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <exclude>module-info.class</exclude>
+                    <exclude>META-INF/versions/*/module-info.class</exclude>
+                    <exclude>META-INF/MANIFEST.MF</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <mainClass>dev.aquilacms.cli.Launcher</mainClass>
+                </transformer>
+                <!-- One licence and one notice file. The libraries' copies of the Apache License are left out and
+                     this repository's goes in; their notices are added to src/main/resources/META-INF/NOTICE, which
+                     names every library in the jar: change it when a dependency changes. -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheLicenseResourceTransformer"/>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/LICENSE</resource>
+                  <file>LICENSE</file>
+                </transformer>
+                <!-- The name is the first line of our NOTICE; without it the plugin writes a copyright line that
+                     gives the tool to the Apache Software Foundation. -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheNoticeResourceTransformer">
+                  <projectName>${project.name}</projectName>
+                  <organizationURL>https://www.apache.org/</organizationURL>
+                  <addHeader>false</addHeader>
+                  <encoding>UTF-8</encoding>
+                </transformer>
+              </transformers>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Builds the release zip from the list in src/assembly/dist.xml. Declared after shade, because plugins bound to
+           the same phase run in the order written, and the zip must hold the finished jar. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-assembly-plugin</artifactId>
+        <version>3.8.0</version>
+        <executions>
+          <execution>
+            <id>dist</id>
+            <phase>package</phase>
+            <goals>
+              <goal>single</goal>
+            </goals>
+            <configuration>
+              <finalName>aquila-cli-${project.version}</finalName>
+              <appendAssemblyId>false</appendAssemblyId>
+              <descriptors>
+                <descriptor>src/assembly/dist.xml</descriptor>
+              </descriptors>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- What a release has beside the zip: a copy without the version in its name, so that the address of the latest
+           one never changes, and for each a .sha256 file ("<hash>  <file name>", as sha256sum writes it), which
+           install.sh checks. Ant does it inside Maven, so it is the same on every system. After assembly, as above. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <version>3.2.0</version>
+        <executions>
+          <execution>
+            <id>release-files</id>
+            <phase>package</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <copy file="${project.build.directory}/aquila-cli-${project.version}.zip"
+                      tofile="${project.build.directory}/aquila-cli.zip" overwrite="true"/>
+                <checksum file="${project.build.directory}/aquila-cli-${project.version}.zip" algorithm="SHA-256"
+                          fileext=".sha256" pattern="{0}  {1}" forceoverwrite="true"/>
+                <checksum file="${project.build.directory}/aquila-cli.zip" algorithm="SHA-256"
+                          fileext=".sha256" pattern="{0}  {1}" forceoverwrite="true"/>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-install-plugin</artifactId>
+        <version>3.2.0</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

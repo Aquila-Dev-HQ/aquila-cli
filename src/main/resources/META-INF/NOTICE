@@ -1,0 +1,36 @@
+Aquila command-line tool
+Copyright 2026 the Aquila CMS authors
+
+This jar also contains the four libraries below. Each is under the Apache License, Version 2.0, whose text is in
+META-INF/LICENSE.
+
+picocli (https://picocli.info)
+Copyright 2017 Remko Popma
+
+spring-security-crypto, a part of Spring Security (https://spring.io/projects/spring-security)
+Copyright 2004-present the original author or authors.
+
+commons-logging (https://commons.apache.org/proper/commons-logging/)
+Copyright 2001-2026 The Apache Software Foundation
+
+SnakeYAML (https://bitbucket.org/snakeyaml/snakeyaml)
+Copyright (c) 2008, SnakeYAML
+Its package org.yaml.snakeyaml.external.com.google.gdata is Copyright (c) 2008 Google Inc.
+
+The class org.springframework.security.crypto.bcrypt.BCrypt in spring-security-crypto has a licence of its own:
+
+Copyright (c) 2006 Damien Miller <djm@mindrot.org>
+
+Permission to use, copy, modify, and distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The notices that the libraries carry themselves:

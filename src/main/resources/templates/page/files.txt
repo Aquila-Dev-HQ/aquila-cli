@@ -1,0 +1,2 @@
+content.html -> src/main/resources/templates/pages/content.html
+README-pages.md -> README-pages.md

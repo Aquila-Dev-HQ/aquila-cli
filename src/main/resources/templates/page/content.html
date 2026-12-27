@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!--/*
+  Draws a page of the pages module. The server fills it in with Thymeleaf: a th:* attribute replaces the text or the
+  attribute beside it, so that the file can also be opened in a browser as it is. Comments in this style are not sent to
+  visitors.
+*/-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${page.title}">Page title</title>
+  <style>
+    body { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem; font: 1rem/1.6 system-ui, sans-serif; }
+    img { max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <!--/* th:text writes the value as plain text: HTML in a title is shown, not obeyed. */-->
+  <h1 th:text="${page.title}">Page title</h1>
+  <!--/* The page's blocks are drawn here. "content" is the key of a slot, set up in the admin under Templates. */-->
+  <main><aquila:slot name="content"/></main>
+</body>
+</html>

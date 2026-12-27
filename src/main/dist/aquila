@@ -1,0 +1,30 @@
+#!/bin/sh
+# Starts the aquila command-line tool: runs aquila-cli.jar, which lies beside this script.
+
+# This script is often reached through a link (~/.local/bin/aquila): follow links to the real file.
+self=$0
+while [ -h "$self" ]; do
+    target=$(readlink "$self")
+    case $target in
+        /*) self=$target ;;
+        *) self=$(dirname "$self")/$target ;;
+    esac
+done
+here=$(CDPATH= cd "$(dirname "$self")" && pwd)
+
+# JAVA_HOME first, as the Maven Wrapper does, so the tool and a site's build use the same Java.
+if [ -n "${JAVA_HOME:-}" ]; then
+    java=$JAVA_HOME/bin/java
+    if [ ! -f "$java" ] || [ ! -x "$java" ]; then
+        echo "aquila: JAVA_HOME is $JAVA_HOME, but there is no Java there. Set it to a JDK 25 or newer, or unset it." >&2
+        exit 2
+    fi
+elif command -v java >/dev/null 2>&1; then
+    java=java
+else
+    echo "aquila: Java was not found. Install a JDK 25 or newer, or set JAVA_HOME to one." >&2
+    exit 2
+fi
+
+# exec: Java takes this script's place, so Ctrl-C and the exit code go straight to and from it.
+exec "$java" -jar "$here/aquila-cli.jar" "$@"

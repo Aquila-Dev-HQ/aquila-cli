@@ -1,0 +1,31 @@
+# The settings of the site. Spring Boot reads this file when the site starts.
+#
+# Every setting can also be given from outside, which wins over this file: as an environment variable (upper case, dots
+# become underscores, hyphens are left out) or on the command line (java -jar site.jar --server.port=8082).
+
+spring:
+  datasource:
+    # The database: a file in the folder "data" of the folder the site is started from. Delete it to start afresh.
+    url: "jdbc:h2:file:./data/{{name}}"
+  jpa:
+    hibernate:
+      # Hibernate, which stores your objects in the database, only checks at startup that the tables fit your classes.
+      # The tables themselves are made by the SQL files in db/migration.
+      ddl-auto: validate
+  servlet:
+    multipart:
+      # The largest upload Spring Boot lets through. It must be above the CMS's own limit
+      # (aquila.cms.media.max-upload-size, 10MB), and the whole request is a little larger than the file in it.
+      max-file-size: 11MB
+      max-request-size: 12MB
+
+aquila:
+  cms:
+    # The name shown in the admin.
+    site-name: "{{displayName}}"
+    admin:
+      username: "{{adminUser}}"
+      # Not the password but its bcrypt hash: the password cannot be read back from it. README.md says how to change it.
+      # In production, keep the hash out of this file: delete the line and set the environment variable
+      # AQUILA_CMS_ADMIN_PASSWORDHASH instead (in a shell, put the value in single quotes, because it contains $).
+      password-hash: "{{passwordHash}}"

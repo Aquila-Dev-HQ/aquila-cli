@@ -1,0 +1,11 @@
+pom.xml -> pom.xml fill
+mvnw -> mvnw exec
+mvnw.cmd -> mvnw.cmd
+maven-wrapper.properties -> .mvn/wrapper/maven-wrapper.properties
+Application.java -> src/main/java/{{packagePath}}/Application.java fill
+application.yml -> src/main/resources/application.yml fill
+gitkeep -> src/main/resources/db/migration/.gitkeep
+index.html -> src/main/resources/static/index.html fill
+ApplicationTest.java -> src/test/java/{{packagePath}}/ApplicationTest.java fill
+README.md -> README.md fill
+gitignore -> .gitignore
