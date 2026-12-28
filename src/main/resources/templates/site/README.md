@@ -3,6 +3,9 @@
 A website built with Spring Boot and Aquila CMS {{aquilaVersion}}. It needs Java 25 and nothing else: the Maven Wrapper
 (`mvnw`) in this folder downloads Maven, the build tool, the first time.
 
+The documentation of Aquila CMS is at <https://docs.aquila-cms.dev>. [Your first
+site](https://docs.aquila-cms.dev/start/first-site) builds on a site like this one, step by step.
+
 ## Running it
 
 ```
@@ -145,6 +148,8 @@ Article.body.help=The article itself
 
 Restart the site, and Articles is in the admin. What is published there can be read as JSON, without a login, at
 `/cms/api/content/article`.
+
+More about types and their fields: [Content types](https://docs.aquila-cms.dev/basics/content-types).
 
 ## Changing the admin password
 

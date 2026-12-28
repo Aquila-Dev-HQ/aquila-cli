@@ -131,6 +131,26 @@ class SiteWriterTest {
     }
 
     @Test
+    void theReadmePointsToTheDocumentation() throws IOException {
+        Path site = written();
+
+        assertThat(Files.readString(site.resolve("README.md")).lines().limit(8))
+                .anyMatch(line -> line.contains("https://docs.aquila-cms.dev/start/first-site"));
+        assertThat(section(site, "Your first content type"))
+                .contains("https://docs.aquila-cms.dev/basics/content-types");
+        assertThat(section(site, "Adding a module")).contains("https://docs.aquila-cms.dev/pages/overview");
+    }
+
+    @Test
+    void theReadmesOfASiteWithPagesPointToTheDocumentation() throws IOException {
+        Path site = written(PAGE);
+
+        assertThat(section(site, "Adding a module")).contains("https://docs.aquila-cms.dev/pages/overview");
+        assertThat(Files.readString(site.resolve("README-pages.md")).lines().limit(8))
+                .anyMatch(line -> line.contains("https://docs.aquila-cms.dev/pages/overview"));
+    }
+
+    @Test
     void theReadmeExplainsTheFirstRun() throws IOException {
         assertThat(section(written(), "Running it"))
                 .contains("Using generated security password", "aquila run --port 8081", "`server.port`");

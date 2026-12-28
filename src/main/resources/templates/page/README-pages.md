@@ -1,7 +1,8 @@
 # Pages
 
 This site has the pages module, `aquila-page`. A page is written in the admin and answers at its own address, such as
-`/about`. It is drawn by an HTML file of the site.
+`/about`. It is drawn by an HTML file of the site. This file is a first look; the whole of the module is described at
+[Pages](https://docs.aquila-cms.dev/pages/overview).
 
 | Word | What it is | Where it is made |
 |---|---|---|

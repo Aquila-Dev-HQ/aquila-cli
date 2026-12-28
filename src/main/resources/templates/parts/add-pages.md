@@ -38,3 +38,4 @@ Restart the site. In the admin, first make a template under Templates: choose th
 the key `content` and allow the block "Rich text" in it. Then make a page under Pages, and publish it.
 
 `aquila new other-site --with page` makes a new site with all of this in it, and a `README-pages.md` that says more.
+The whole of the module is described at [Pages](https://docs.aquila-cms.dev/pages/overview).
