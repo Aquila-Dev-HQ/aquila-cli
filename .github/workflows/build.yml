@@ -74,9 +74,6 @@ jobs:
       matrix:
         system: [macos-latest, windows-latest]
     runs-on: ${{ matrix.system }}
-    # A failure here does not fail the workflow until both systems have been seen to pass. The next step is to remove
-    # this line.
-    continue-on-error: true
     timeout-minutes: 30
     steps:
       - name: Check out this repository
