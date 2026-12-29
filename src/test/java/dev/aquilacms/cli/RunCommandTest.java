@@ -12,6 +12,8 @@ import java.util.List;
 import org.assertj.core.api.AbstractStringAssert;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The mistakes that {@code aquila run} refuses before it starts anything. RunCommandIT runs real sites. */
@@ -47,6 +49,7 @@ class RunCommandTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "files are not marked as programs there")
     void aWrapperThatMayNotRunIsRefused() {
         assertThat(site.resolve("mvnw").toFile().setExecutable(false, false)).isTrue();
 

@@ -17,6 +17,8 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.xpath.XPathFactory;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.w3c.dom.Document;
 import org.yaml.snakeyaml.Yaml;
@@ -242,6 +244,7 @@ class SiteWriterTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "files are not marked as programs there")
     void mvnwIsExecutable() throws IOException {
         Path site = written();
 
@@ -303,6 +306,7 @@ class SiteWriterTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "a folder cannot be closed to writing this way there")
     void refusesAnEmptyFolderItMayNotWriteIn() throws IOException {
         Path site = Files.createDirectory(temp.resolve("shop"));
         assertThat(site.toFile().setWritable(false)).isTrue();

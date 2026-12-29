@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.yaml.snakeyaml.Yaml;
@@ -139,6 +141,7 @@ class NewCommandTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "a folder cannot be closed to writing this way there")
     void aFolderThatCannotBeWrittenToIsAUsersMistake() {
         assertThat(folder.toFile().setWritable(false)).isTrue();
         try {
