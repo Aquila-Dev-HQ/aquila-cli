@@ -64,7 +64,8 @@ class AquilaCliTest {
     @Test
     void noCommandShowsTheHelp() {
         assertThat(run()).isZero();
-        assertThat(out.toString()).contains("Usage: aquila");
+        // On some terminals the help is coloured, and the codes for that stand between the words.
+        assertThat(out.toString().replaceAll("\\u001B\\[[0-9;]*m", "")).contains("Usage: aquila");
     }
 
     @Test
