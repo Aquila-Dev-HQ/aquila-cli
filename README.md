@@ -82,7 +82,7 @@ The tool's jar contains picocli, spring-security-crypto, commons-logging and Sna
 | Linux | Supported. All tests run there, and so do `install.sh`, `aquila new` and `aquila run` |
 | Windows with WSL | Counts as Linux: install and use the tool inside WSL |
 | macOS | Not tried as a whole. The unit tests pass, but nobody has run `install.sh`, `aquila new` or `aquila run` there |
-| Windows | Not supported. Ten of the unit tests fail and there is no install script |
+| Windows | Not supported. There is no install script, and nobody has run `aquila new` or `aquila run` there. Some unit tests of 0.1.0 fail; on the `main` branch they pass, with seven skipped that do not fit Windows |
 
 The zip has a launcher for Windows (`aquila.bat`), and a new site has the Windows script of the Maven Wrapper
 (`mvnw.cmd`). Neither has been tried.
