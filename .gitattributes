@@ -1,6 +1,9 @@
 # Text files are stored with LF line endings and checked out as your system prefers.
 * text=auto
 
+# What the tool copies into a new site is the same on every system, so a tool built on Windows writes the same site.
+src/main/resources/templates/** eol=lf
+
 # Shell scripts stop working with CRLF, and Windows batch files expect it.
 *.sh  eol=lf
 mvnw  eol=lf
