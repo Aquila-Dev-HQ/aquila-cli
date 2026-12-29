@@ -43,9 +43,11 @@ class RunCommandTest {
 
     @Test
     void aSiteWithoutItsWrapperIsRefused() throws IOException {
-        Files.delete(site.resolve("mvnw"));
+        // The one the tool would start: on Windows that is the batch file beside the shell script.
+        String wrapper = System.getProperty("os.name").startsWith("Windows") ? "mvnw.cmd" : "mvnw";
+        Files.delete(site.resolve(wrapper));
 
-        assertRefused(site).contains(site.toString()).contains("mvnw").contains("aquila new <name>");
+        assertRefused(site).contains(site.toString()).contains("no " + wrapper).contains("aquila new <name>");
     }
 
     @Test
