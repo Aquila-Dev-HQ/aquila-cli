@@ -19,7 +19,7 @@ class CatalogueTest {
     @Test
     void itKnowsThePagesModule() {
         assertThat(catalogue.module("page")).contains(new Catalogue.Module(
-                "page", "dev.aquila-cms", "aquila-page", "0.1.0", "aquila-page.version"));
+                "page", "dev.aquila-cms", "aquila-page", "0.2.0", "aquila-page.version"));
     }
 
     @Test
